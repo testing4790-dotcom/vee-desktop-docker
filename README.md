@@ -10,13 +10,21 @@ Desktop Linux virtual (`Xvfb` + `XFCE` + `PulseAudio` + `Google Chrome CDP` + `S
 - **Perekam layar ringan (`vee-record`):** `ffmpeg` `x11grab` + audio ke `./data/videos`.
 - **Plugin DSH (`dsh-plugin/`):** panel *Watch Vee screen* siap dipasang ke DeepSeek Harness.
 
-## Cara Install & Jalankan
+## Cara Install & Jalankan (Langsung Pull dari GHCR)
 
 ```bash
+docker pull ghcr.io/testing4790-dotcom/vee-desktop-docker:latest
+```
+
+Atau dengan Docker Compose:
+
+```bash
+git clone https://github.com/testing4790-dotcom/vee-desktop-docker.git
+cd vee-desktop-docker
 cp .env.example .env
 # Edit .env dan ganti VEE_SECRET dengan string acak
 
-docker compose up -d --build
+docker compose up -d
 ```
 
 ### Port yang Dibuka (localhost only)

@@ -1,7 +1,8 @@
 services:
   vee-desktop:
-    build: .
     image: ghcr.io/testing4790-dotcom/vee-desktop-docker:latest
+    # Uncomment below to build locally instead of pulling from GHCR:
+    # build: .
     container_name: vee-desktop
     restart: unless-stopped
     shm_size: "2gb"
