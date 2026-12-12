@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export DISPLAY="${DISPLAY:-:77}"
+export XAUTHORITY="${XAUTHORITY:-/data/home/.vee-desktop-xauth}"
+export HOME="${HOME:-/data/home}"
+export PULSE_SERVER="${PULSE_SERVER:-unix:/tmp/vee-pulse/pulse/native}"
+
+PIDFILE="/tmp/vee-record.pid"
+CURFILE="/tmp/vee-record.cur"
+LOGFILE="/tmp/vee-record.log"
+OUTDIR="/data/home/Videos"
+
+notify() {
+  if command -v notify-send >/dev/null 2>&1; then
+    notify-send -t 3000 "Vee Recorder" "$1" 2>/dev/null || true
+  fi
+}
+
+is_running() {
+  [ -f "$PIDFILE" ] || return 1
+  local pid
+  pid=$(cat "$PIDFILE" 2>/dev/null || true)
+  [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
+}
+
+start_rec() {
+  if is_running; then
+    echo "ALREADY_RUNNING pid=$(cat "$PIDFILE") file=$(cat "$CURFILE" 2>/dev/null || true)"
+    exit 0
+  fi
+  mkdir -p "$OUTDIR"
+  local geom w h ts out disp_base
+  disp_base="${DISPLAY%%.*}"
+  geom=$(xdotool getdisplaygeometry 2>/dev/null || echo "1440 1080")
+  w=${geom%% *}
+  h=${geom##* }
+  ts=$(date +%Y-%m-%d_%H-%M-%S)
+  out="${OUTDIR}/rec-${ts}.mp4"
+
+  nohup ffmpeg -y -hide_banner -loglevel warning \
+    -thread_queue_size 512 -f x11grab -framerate 30 -draw_mouse 1 -video_size "${w}x${h}" -i "${disp_base}.0" \
+    -thread_queue_size 512 -f pulse -i output.monitor \
+    -c:v libx264 -preset ultrafast -crf 18 -pix_fmt yuv420p \
+    -c:a aac -b:a 192k -ac 2 -ar 48000 \
+    -movflags +faststart "$out" >"$LOGFILE" 2>&1 </dev/null &
+
+  local pid=$!
+  echo "$pid" > "$PIDFILE"
+  echo "$out" > "$CURFILE"
+  sleep 0.6
+  if ! kill -0 "$pid" 2>/dev/null; then
+    rm -f "$PIDFILE"
+    notify "Gagal mulai rekam! Cek $LOGFILE"
+    cat "$LOGFILE" >&2
+    exit 1
+  fi
+  notify "Mulai rekam (${w}x${h} @ 30fps) -> $(basename "$out")"
+  echo "STARTED pid=$pid size=${w}x${h} file=$out"
+}
+
+stop_rec() {
+  if ! is_running; then
+    rm -f "$PIDFILE"
+    echo "NOT_RUNNING"
+    exit 0
+  fi
+  local pid out
+  pid=$(cat "$PIDFILE")
+  out=$(cat "$CURFILE" 2>/dev/null || true)
+  kill -INT "$pid" 2>/dev/null || true
+  for _ in $(seq 1 30); do
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 0.3
+  done
+  if kill -0 "$pid" 2>/dev/null; then
+    kill -TERM "$pid" 2>/dev/null || true
+    sleep 1
+  fi
+  rm -f "$PIDFILE"
+  local sz=""
+  if [ -n "$out" ] && [ -f "$out" ]; then
+    sz=$(du -h "$out" | awk '{print $1}')
+  fi
+  notify "Rekaman selesai ($sz) -> $(basename "$out")"
+  echo "STOPPED file=$out size=$sz"
+}
+
+case "${1:-toggle}" in
+  start)  start_rec ;;
+  stop)   stop_rec ;;
+  toggle)
+    if is_running; then
+      stop_rec
+    else
+      start_rec
+    fi
+    ;;
+  status)
+    if is_running; then
+      echo "RECORDING pid=$(cat "$PIDFILE") file=$(cat "$CURFILE" 2>/dev/null || true)"
+    else
+      echo "IDLE"
+    fi
+    ;;
+  *)
+    echo "Usage: $0 {start|stop|toggle|status}" >&2
+    exit 2
+    ;;
+esac

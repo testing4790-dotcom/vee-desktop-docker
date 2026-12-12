@@ -1,0 +1,26 @@
+services:
+  vee-desktop:
+    build: .
+    image: vee-desktop:latest
+    container_name: vee-desktop
+    restart: unless-stopped
+    shm_size: "2gb"
+    environment:
+      - TZ=${TZ:-Asia/Jakarta}
+      - DESK_W=${DESK_W:-1440}
+      - DESK_H=${DESK_H:-1080}
+      - XFCE_DPI=${XFCE_DPI:-120}
+      - CHROME_SCALE=${CHROME_SCALE:-1.25}
+      - SELKIES_FPS=${SELKIES_FPS:-30}
+      - SELKIES_BITRATE=${SELKIES_BITRATE:-6000}
+      - SELKIES_SUBFOLDER=${SELKIES_SUBFOLDER:-/vee-cloud}
+      - VEE_SECRET=${VEE_SECRET:-change-this-secret}
+    ports:
+      - "127.0.0.1:6100:6100" # Selkies live desktop + audio
+      - "127.0.0.1:6101:6101" # Mobile touch/cursor control proxy
+      - "127.0.0.1:6095:6095" # Live PNG frame endpoint
+      - "127.0.0.1:9444:9444" # Chrome DevTools Protocol (CDP)
+    volumes:
+      - ./data/chrome-profile:/data/home/.vee-chrome-profile
+      - ./data/videos:/data/home/Videos
+      - ./data/state:/data/state

@@ -1,0 +1,21 @@
+your-domain.example.com {
+    encode gzip
+    route {
+        handle_path /vee-cloud/* {
+            reverse_proxy 127.0.0.1:6100
+        }
+        handle /ctl-proxy {
+            reverse_proxy 127.0.0.1:6101
+        }
+        handle /api/vee-live-panel/frame {
+            reverse_proxy 127.0.0.1:6095
+        }
+        handle /vee-live/vee-mobile-bar.js {
+            root * /opt/vee-desktop
+            rewrite * /vee-mobile-bar-dsh.js
+            file_server
+        }
+        # DeepSeek Harness web UI
+        reverse_proxy 127.0.0.1:3080
+    }
+}

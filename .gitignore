@@ -1,0 +1,8 @@
+.env
+data/
+*.bak*
+*.log
+*.mp4
+*.mkv
+*.png
+node_modules/
