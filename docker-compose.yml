@@ -1,7 +1,7 @@
 services:
   vee-desktop:
     build: .
-    image: vee-desktop:latest
+    image: ghcr.io/testing4790-dotcom/vee-desktop-docker:latest
     container_name: vee-desktop
     restart: unless-stopped
     shm_size: "2gb"
