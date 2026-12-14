@@ -60,6 +60,7 @@ async function getStatusPayload() {
 }
 
 const PORT = Number(process.env.PORT || 6101);
+const HOST = process.env.HOST || '0.0.0.0';
 const DISPLAY = ':77';
 const XAUTH = process.env.XAUTHORITY || '/data/home/.vee-desktop-xauth';
 const SECRET = process.env.VEE_SECRET || 'change-me-secret';
@@ -160,7 +161,7 @@ http.createServer((req, res) => {
   const url = new URL(req.url || '/', 'http://x');
   // Hanya untuk halaman viewer kita: cek referer atau token.
   const ref = String(req.headers.referer || '');
-  const ok = ref.includes(SECRET) || ref.includes('vee-live-7f3k2q') || url.searchParams.get('_token') === SECRET;
+  const ok = Boolean(SECRET) && (ref.includes(SECRET) || url.searchParams.get('_token') === SECRET);
   if (!ok) { res.writeHead(403); return res.end('forbidden'); }
   if (req.method === 'GET' && url.searchParams.get('op') === 'status') {
     getStatusPayload()
@@ -185,4 +186,4 @@ http.createServer((req, res) => {
     res.writeHead(out.ok ? 200 : 400, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify(out));
   });
-}).listen(PORT, '127.0.0.1', () => console.log('ctl-proxy on ' + PORT));
+}).listen(PORT, HOST, () => console.log(`ctl-proxy on ${HOST}:${PORT}`));

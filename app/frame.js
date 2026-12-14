@@ -5,6 +5,7 @@ const http = require('http');
 const { execFile } = require('child_process');
 
 const PORT = Number(process.env.PORT || 6095);
+const HOST = process.env.HOST || '0.0.0.0';
 const env = {
   ...process.env,
   DISPLAY: ':77',
@@ -39,4 +40,4 @@ http.createServer(async (req, res) => {
     res.writeHead(503, { 'Cache-Control': 'no-store' });
     res.end();
   }
-}).listen(PORT, '127.0.0.1', () => console.log('vee frame on ' + PORT));
+}).listen(PORT, HOST, () => console.log(`vee frame on ${HOST}:${PORT}`));

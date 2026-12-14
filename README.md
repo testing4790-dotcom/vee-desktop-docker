@@ -1,46 +1,147 @@
 # Vee Cloud Desktop (Docker)
 
-Desktop Linux virtual (`Xvfb` + `XFCE` + `PulseAudio` + `Google Chrome CDP` + `Selkies` live video/audio + `ffmpeg` screen recorder + DSH mobile control & MCP) yang dibungkus dalam 1 Docker container.
+Desktop Linux virtual siap pakai (**Xvfb** + **XFCE4** + **PulseAudio** + **Google Chrome CDP** + **Selkies** live video/audio + **ffmpeg** screen recorder + kontrol mobile & AI agent) yang dibungkus dalam 1 container Docker.
 
-## Fitur
-- **Layar HD / 4:3 fleksibel:** default `1440×1080` dengan HiDPI scaling (`XFCE_DPI=120`, `CHROME_SCALE=1.25`) agar tulisan tetap besar & tajam.
+Cocok untuk menjalankan browser persistent, otomasi web / AI agent (CDP + X11 mouse/keyboard), dan pemantauan layar langsung dari HP maupun laptop.
+
+---
+
+## Fitur Utama
+- **Layar HD 4:3 fleksibel:** default `1440×1080` dengan HiDPI scaling (`XFCE_DPI=120`, `CHROME_SCALE=1.25`) agar teks tajam di HP maupun desktop.
 - **Audio desktop bawaan:** PulseAudio virtual sink (`output.monitor`) langsung tersambung ke Selkies dan perekam layar.
-- **Google Chrome persistent + CDP (`:9444`):** profil & akun tersimpan di volume `./data/chrome-profile`.
-- **Kontrol mobile & agen:** `ctl-proxy.js` (`:6101`), `frame.js` (`:6095`), `mcp.mjs` / `auto.mjs`, serta `vee-mobile-bar-dsh.js`.
+- **Google Chrome persistent + CDP (`:9444`):** profil, tab, dan sesi login tersimpan di `./data/chrome-profile`.
+- **Kontrol mobile & AI agent:** `ctl-proxy.js` (`:6101`), `frame.js` (`:6095`), `mcp.mjs` / `auto.mjs`, serta `vee-mobile-bar-dsh.js`.
 - **Perekam layar ringan (`vee-record`):** `ffmpeg` `x11grab` + audio ke `./data/videos`.
 - **Plugin DSH (`dsh-plugin/`):** panel *Watch Vee screen* siap dipasang ke DeepSeek Harness.
 
-## Cara Install & Jalankan (Langsung Pull dari GHCR)
+---
 
-```bash
-docker pull ghcr.io/testing4790-dotcom/vee-desktop-docker:latest
-```
+## Cara Install & Jalankan
 
-Atau dengan Docker Compose:
+> **Prasyarat:** Sudah terpasang **Docker** (Docker Engine di Linux, atau **Docker Desktop** di Windows/macOS).
+
+### 1. Linux (Ubuntu / Debian / VPS)
 
 ```bash
 git clone https://github.com/testing4790-dotcom/vee-desktop-docker.git
 cd vee-desktop-docker
 cp .env.example .env
-# Edit .env dan ganti VEE_SECRET dengan string acak
+
+# Buat secret acak otomatis
+sed -i "s|ganti-dengan-secret-acak-anda|$(openssl rand -hex 16)|" .env
 
 docker compose up -d
 ```
 
-### Port yang Dibuka (localhost only)
+### 2. Windows (PowerShell + Docker Desktop)
+
+1. Install **Docker Desktop for Windows** (pastikan backend **WSL 2** aktif) dan jalankan.
+2. Buka **PowerShell**, lalu jalankan:
+
+```powershell
+git clone https://github.com/testing4790-dotcom/vee-desktop-docker.git
+cd vee-desktop-docker
+Copy-Item .env.example .env
+
+# Buat secret acak otomatis
+$secret = -join ((48..57) + (97..102) | Get-Random -Count 32 | ForEach-Object {[char]$_})
+(Get-Content .env) -replace 'ganti-dengan-secret-acak-anda', $secret | Set-Content .env
+
+docker compose up -d
+```
+
+### 3. macOS (Docker Desktop / OrbStack)
+
+```bash
+git clone https://github.com/testing4790-dotcom/vee-desktop-docker.git
+cd vee-desktop-docker
+cp .env.example .env
+
+# Buat secret acak otomatis
+sed -i '' "s|ganti-dengan-secret-acak-anda|$(openssl rand -hex 16)|" .env
+
+docker compose up -d
+```
+
+### 4. Cara Tercepat (1 Perintah `docker run`, Tanpa Clone)
+
+```bash
+docker run -d --name vee-desktop --restart unless-stopped \
+  --shm-size=2g \
+  -e VEE_SECRET="ganti-secret-acak-anda" \
+  -p 127.0.0.1:6100:6100 \
+  -p 127.0.0.1:6101:6101 \
+  -p 127.0.0.1:6095:6095 \
+  -p 127.0.0.1:9444:9444 \
+  -v vee_chrome:/data/home/.vee-chrome-profile \
+  -v vee_videos:/data/home/Videos \
+  -v vee_state:/data/state \
+  ghcr.io/testing4790-dotcom/vee-desktop-docker:latest
+```
+
+---
+
+## Cara Mengakses Desktop
+
+Setelah container berjalan (~10–15 detik), buka di browser lokal Anda:
+
+- **Live Desktop (Selkies):** `http://127.0.0.1:6100/vee-cloud/`
+- **Screenshot PNG instan:** `http://127.0.0.1:6095/`
+- **Chrome DevTools (CDP):** `http://127.0.0.1:9444/json/version`
+- **Status Control Proxy:** `http://127.0.0.1:6101/?op=status&_token=<VEE_SECRET>`
+
+### Daftar Port (Default `127.0.0.1` / Localhost Only)
+
 | Port | Fungsi |
 | :--- | :--- |
 | `127.0.0.1:6100` | Selkies Live Desktop (`/vee-cloud/`) |
-| `127.0.0.1:6101` | Control Proxy (`/ctl-proxy`) |
-| `127.0.0.1:6095` | Screenshot Frame (`/api/vee-live-panel/frame`) |
+| `127.0.0.1:6101` | Control Proxy (`/ctl-proxy`, butuh `_token=<VEE_SECRET>`) |
+| `127.0.0.1:6095` | Screenshot Frame PNG (`/api/vee-live-panel/frame`) |
 | `127.0.0.1:9444` | Chrome DevTools Protocol (CDP) |
 
-### Reverse Proxy (Caddy)
-Lihat contoh konfigurasi di [Caddyfile.example](Caddyfile.example).
+---
 
-### Rekam Layar dari Dalam Container
+## Panduan untuk AI Agent / Otomasi
+
+Agen AI atau skrip otomasi dapat langsung mengendalikan container ini lewat 3 jalur:
+
+1. **Baca DOM & Navigasi Browser via CDP (`:9444`):**
+   - Ambil daftar tab: `GET http://127.0.0.1:9444/json/list`
+   - Hubungkan Playwright/Puppeteer/WebSocket ke `webSocketDebuggerUrl`.
+2. **Ambil Screenshot Desktop (`:6095`):**
+   - `GET http://127.0.0.1:6095/` mengembalikan gambar PNG layar penuh (`1440×1080`).
+3. **Kirim Klik / Ketik / Shortcut X11 (`:6101`):**
+   - `POST http://127.0.0.1:6101/?_token=<VEE_SECRET>` dengan body JSON:
+     - Klik: `{"op":"click","x":500,"y":400}`
+     - Ketik teks: `{"op":"type","text":"halo dunia"}`
+     - Tombol/shortcut: `{"op":"key","key":"Return"}` atau `{"op":"key","key":"ctrl+l"}`
+     - Scroll: `{"op":"scroll","x":500,"y":400,"ticks":5}`
+
+---
+
+## Akses Jarak Jauh & Keamanan
+
+- **Wajib ganti `VEE_SECRET`** di file `.env` sebelum digunakan.
+- **Jangan ekspos port (`6100`, `6101`, `6095`, `9444`) langsung ke internet publik (`0.0.0.0`)** tanpa perlindungan.
+- Untuk akses dari HP/perangkat lain, gunakan salah satu:
+  1. **Tailscale** (paling mudah & aman), atau
+  2. **Reverse Proxy HTTPS + Autentikasi** (lihat contoh di [Caddyfile.example](Caddyfile.example)).
+
+---
+
+## Perintah Berguna
+
 ```bash
+# Lihat log container
+docker logs -f vee-desktop
+
+# Rekam layar + audio dari dalam container (hasil di ./data/videos/)
 docker exec vee-desktop vee-record start
 docker exec vee-desktop vee-record stop
-# Hasil tersimpan di ./data/videos/
+
+# Update ke image terbaru
+docker compose pull && docker compose up -d
+
+# Hentikan container
+docker compose down
 ```
