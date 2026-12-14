@@ -129,6 +129,48 @@ Agen AI atau skrip otomasi dapat langsung mengendalikan container ini lewat 3 ja
 
 ---
 
+## Mengatasi IP Server Diblokir (Tailscale / Bright Data / SSH Tunnel)
+
+Beberapa website (seperti Cloudflare Turnstile, portal pemerintah, atau e-commerce) sering memblokir IP datacenter VPS. Container ini sudah mendukung variabel **`CHROME_PROXY`** dan **`host.docker.internal`** agar traffic Chrome diarahkan lewat jalur IP lokal/residensial tanpa memengaruhi koneksi server utama.
+
+### Opsi 1: Tailscale Exit Node (Pakai IP HP / PC Rumah Sendiri — Paling Ampuh & Gratis)
+1. Aktifkan **Run as Exit Node** di aplikasi **Tailscale** pada HP (4G/5G) atau PC rumah Anda.
+2. Di server/host tempat Docker berjalan, pilih salah satu:
+   - **Seluruh container ikut IP HP/rumah:**
+     ```bash
+     tailscale set --exit-node=<IP_TAILSCALE_HP_ATAU_PC>
+     ```
+   - **Hanya Chrome yang lewat Tailscale (via SOCKS5 userspace):**
+     Jalankan `tailscaled` dengan `--socks5-server=0.0.0.0:1055`, lalu isi di `.env`:
+     ```env
+     CHROME_PROXY=socks5://host.docker.internal:1055
+     ```
+
+### Opsi 2: SSH Tunnel (`ssh -D`) ke PC Rumah atau Server Lain
+Jalankan tunnel SOCKS5 di host:
+```bash
+ssh -f -N -D 0.0.0.0:1080 user@ip-server-atau-pc-lain
+```
+Lalu isi di `.env`:
+```env
+CHROME_PROXY=socks5://host.docker.internal:1080
+```
+
+### Opsi 3: Residential Proxy (Bright Data / Oxylabs / Smartproxy / dll.)
+1. Di dashboard **Bright Data** (atau penyedia Residential/ISP Proxy lain), buat zona Residential Proxy (misalnya negara `ID`).
+2. **Rekomendasi paling mudah:** aktifkan **IP Whitelist** di dashboard Bright Data (masukkan IP VPS Anda) agar bisa terhubung tanpa username/password, lalu isi di `.env`:
+   ```env
+   CHROME_PROXY=http://brd.superproxy.io:33335
+   ```
+   *(Catatan: flag `--proxy-server` bawaan Chrome tidak mendukung format `user:pass@host:port` secara langsung. Jika proxy wajib memakai username/password, gunakan proxy forwarder lokal di host seperti `gost`/`pproxy`/`3proxy` lalu arahkan `CHROME_PROXY=http://host.docker.internal:<port>`, atau gunakan ekstensi proxy di dalam Chrome).*
+
+Setelah mengubah `CHROME_PROXY` di `.env`, terapkan dengan:
+```bash
+docker compose up -d --force-recreate
+```
+
+---
+
 ## Perintah Berguna
 
 ```bash

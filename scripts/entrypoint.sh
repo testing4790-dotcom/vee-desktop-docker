@@ -16,6 +16,8 @@ SELKIES_FPS="${SELKIES_FPS:-30}"
 SELKIES_BITRATE="${SELKIES_BITRATE:-6000}"
 SELKIES_SUBFOLDER="${SELKIES_SUBFOLDER:-/vee-cloud}"
 VEE_SECRET="${VEE_SECRET:-change-me-secret}"
+CHROME_PROXY="${CHROME_PROXY:-}"
+CHROME_PROXY_BYPASS="${CHROME_PROXY_BYPASS:-localhost;127.0.0.1}"
 
 mkdir -p "$HOME/Videos" "$HOME/.vee-chrome-profile" "$HOME/.config/pulse" "$XDG_RUNTIME_DIR" "$PULSE_RUNTIME_PATH" /data/state
 chmod 700 "$XDG_RUNTIME_DIR"
@@ -64,17 +66,22 @@ node /opt/vee-desktop/frame.js &
 VEE_SECRET="$VEE_SECRET" node /opt/vee-desktop/ctl-proxy.js &
 
 # 5. Start Google Chrome with persistent profile & CDP on :9444
-google-chrome \
-  --user-data-dir="$HOME/.vee-chrome-profile" \
-  --no-first-run \
-  --no-default-browser-check \
-  --disable-dev-shm-usage \
-  --no-sandbox \
-  --start-maximized \
-  --force-device-scale-factor="$CHROME_SCALE" \
-  --remote-debugging-address=0.0.0.0 \
-  --remote-debugging-port=9444 \
-  --remote-allow-origins='*' &
+CHROME_ARGS=(
+  --user-data-dir="$HOME/.vee-chrome-profile"
+  --no-first-run
+  --no-default-browser-check
+  --disable-dev-shm-usage
+  --no-sandbox
+  --start-maximized
+  --force-device-scale-factor="$CHROME_SCALE"
+  --remote-debugging-address=0.0.0.0
+  --remote-debugging-port=9444
+  --remote-allow-origins='*'
+)
+if [ -n "$CHROME_PROXY" ]; then
+  CHROME_ARGS+=(--proxy-server="$CHROME_PROXY" --proxy-bypass-list="$CHROME_PROXY_BYPASS")
+fi
+google-chrome "${CHROME_ARGS[@]}" &
 
 # 6. Start Selkies live streaming server on :6100 (foreground)
 export SELKIES_UI_TITLE="Vee Cloud Desktop"

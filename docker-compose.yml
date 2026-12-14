@@ -16,6 +16,10 @@ services:
       - SELKIES_BITRATE=${SELKIES_BITRATE:-6000}
       - SELKIES_SUBFOLDER=${SELKIES_SUBFOLDER:-/vee-cloud}
       - VEE_SECRET=${VEE_SECRET:-change-this-secret}
+      - CHROME_PROXY=${CHROME_PROXY:-}
+      - CHROME_PROXY_BYPASS=${CHROME_PROXY_BYPASS:-localhost;127.0.0.1}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "127.0.0.1:6100:6100" # Selkies live desktop + audio
       - "127.0.0.1:6101:6101" # Mobile touch/cursor control proxy
